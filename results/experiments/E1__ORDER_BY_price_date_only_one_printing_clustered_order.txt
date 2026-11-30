@@ -1,0 +1,26 @@
+EXPERIMENT E1
+DESIGN: ORDER BY price_date only, one printing (clustered order)
+indexes on price_history: ['PRIMARY(printing_id,price_date)']
+
+rows returned: 180
+median 3.4 ms  (min 3.2, max 4.0, n=5)
+handler counters: {'Created_tmp_disk_tables': 0, 'Created_tmp_tables': 0, 'Handler_read_first': 0, 'Handler_read_key': 2, 'Handler_read_next': 180, 'Handler_read_rnd_next': 0, 'Sort_merge_passes': 0, 'Sort_rows': 0, 'Sort_scan': 0}
+
+--- EXPLAIN (classic) ---
+id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+1 | PRIMARY | ph | NULL | range | PRIMARY | PRIMARY | 7 | NULL | 180 | 100.0 | Using where
+2 | SUBQUERY | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | NULL | Select tables optimized away
+
+--- EXPLAIN FORMAT=TREE ---
+-> Filter: ((ph.printing_id = (select #2)) and (ph.price_date >= <cache>(((@as_of) - interval 180 day))))  (cost=36.5 rows=180)
+    -> Index range scan on ph using PRIMARY over (printing_id = 4277 AND '2026-06-01' <= price_date)  (cost=36.5 rows=180)
+    -> Select #2 (subquery in condition; run only once)
+        -> Rows fetched before execution  (cost=0..0 rows=1)
+
+
+--- EXPLAIN ANALYZE ---
+-> Filter: ((ph.printing_id = (select #2)) and (ph.price_date >= <cache>(((@as_of) - interval 180 day))))  (cost=36.5 rows=180) (actual time=0.03..0.0824 rows=180 loops=1)
+    -> Index range scan on ph using PRIMARY over (printing_id = 4277 AND '2026-06-01' <= price_date)  (cost=36.5 rows=180) (actual time=0.0273..0.0489 rows=180 loops=1)
+    -> Select #2 (subquery in condition; run only once)
+        -> Rows fetched before execution  (cost=0..0 rows=1) (actual time=83e-6..124e-6 rows=1 loops=1)
+

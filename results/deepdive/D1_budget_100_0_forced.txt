@@ -1,0 +1,14 @@
+budget 100.0
+FORCE INDEX, median 1.9 ms
+handlers {'Created_tmp_disk_tables': 0, 'Created_tmp_tables': 0, 'Handler_read_key': 223, 'Handler_read_next': 143, 'Handler_read_rnd_next': 0, 'Sort_merge_passes': 0, 'Sort_rows': 0, 'Sort_scan': 0}
+
+-> Limit: 50 row(s)  (cost=30800 rows=50)
+    -> Nested loop inner join  (cost=30800 rows=21828)
+        -> Nested loop inner join  (cost=23160 rows=21828)
+            -> Nested loop inner join  (cost=13308 rows=21828)
+                -> Filter: ((ph.price_date = <cache>((@as_of))) and (ph.market_price <= 100.00))  (cost=4409 rows=21828)
+                    -> Covering index range scan on ph using idx_ph_date_market over (price_date = '2026-11-28' AND NULL < market_price <= 100.00)  (cost=4409 rows=21828)
+                -> Filter: (p.card_id is not null)  (cost=0.308 rows=1)
+                    -> Single-row index lookup on p using PRIMARY (printing_id=ph.printing_id)  (cost=0.308 rows=1)
+            -> Single-row index lookup on c using PRIMARY (card_id=p.card_id)  (cost=0.351 rows=1)
+        -> Single-row index lookup on s using PRIMARY (set_id=c.set_id)  (cost=0.25 rows=1)

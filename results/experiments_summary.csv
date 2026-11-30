@@ -1,0 +1,26 @@
+experiment,design,median_ms,rows,table_scan,index_used,covering,sort,hash_join,nested_loop,handler_rnd_next,sort_rows,tmp_disk
+E1,"ORDER BY printing_name, price_date (joined column first)",3.64,180,False,True,False,True,False,True,0,180,0
+E1,"ORDER BY price_date only, one printing (clustered order)",3.38,180,False,True,False,False,False,False,0,0,0
+E2,baseline (PK only),93.78,25,False,True,False,True,False,True,43,25,0
+E2,+ INDEX(price_date),66.34,25,False,True,False,True,False,True,0,25,0
+E2,"+ INDEX(price_date, market_price)",23.31,25,False,True,True,True,False,True,0,25,0
+E2,"+ INDEX(market_price, price_date)",93.24,25,False,True,False,True,False,True,6528,25,0
+E2,+ both date and market first,23.12,25,False,True,True,True,False,True,0,25,0
+E3_b0_25,baseline (PK only) @ budget $0.25,77.27,50,False,True,False,True,False,True,6528,50,0
+E3_b1_0,baseline (PK only) @ budget $1.0,90.85,50,False,True,False,True,False,True,43,50,0
+E3_b5_0,baseline (PK only) @ budget $5.0,92.49,50,False,True,False,True,False,True,43,50,0
+E3_b20_0,baseline (PK only) @ budget $20.0,92.78,50,False,True,False,True,False,True,43,50,0
+E3_b100_0,baseline (PK only) @ budget $100.0,77.84,50,False,True,False,True,False,True,12349,50,0
+E3_b1000_0,baseline (PK only) @ budget $1000.0,92.96,50,False,True,False,True,False,True,43,50,0
+E3_b0_25,"+ INDEX(price_date, market_price) @ budget $0.25",1.37,50,False,True,True,False,False,True,0,0,0
+E3_b1_0,"+ INDEX(price_date, market_price) @ budget $1.0",92.4,50,False,True,False,True,False,True,6528,50,0
+E3_b5_0,"+ INDEX(price_date, market_price) @ budget $5.0",90.25,50,False,True,False,True,False,True,43,50,0
+E3_b20_0,"+ INDEX(price_date, market_price) @ budget $20.0",98.74,50,False,True,False,True,False,True,43,50,0
+E3_b100_0,"+ INDEX(price_date, market_price) @ budget $100.0",99.46,50,False,True,False,True,False,True,43,50,0
+E3_b1000_0,"+ INDEX(price_date, market_price) @ budget $1000.0",89.34,50,False,True,False,True,False,True,6528,50,0
+E4,baseline (PK only),58.06,20,False,True,True,True,False,True,6528,5233,0
+E4,+ INDEX(card.artist),52.97,20,False,True,True,True,False,True,0,143,0
+E4,+ artist and date indexes,44.18,20,False,True,True,True,False,True,0,143,0
+E5,baseline (PK + FK indexes only),75.61,25,False,True,True,True,False,True,1026,1839,0
+E5,+ INDEX(price_date),83.5,25,False,True,True,True,False,True,1026,1839,0
+E5,"+ INDEX(price_date, market_price)",97.24,25,False,True,True,True,False,True,0,10099,0

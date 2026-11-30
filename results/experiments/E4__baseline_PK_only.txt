@@ -1,0 +1,45 @@
+EXPERIMENT E4
+DESIGN: baseline (PK only)
+indexes on price_history: ['PRIMARY(printing_id,price_date)']
+
+rows returned: 20
+median 58.1 ms  (min 57.8, max 69.8, n=5)
+handler counters: {'Created_tmp_disk_tables': 0, 'Created_tmp_tables': 1, 'Handler_read_first': 1, 'Handler_read_key': 13513, 'Handler_read_next': 8422, 'Handler_read_rnd_next': 6528, 'Sort_merge_passes': 1, 'Sort_rows': 5233, 'Sort_scan': 2}
+
+--- EXPLAIN (classic) ---
+id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+1 | SIMPLE | c | NULL | ALL | PRIMARY | NULL | NULL | NULL | 5838 | 90.0 | Using where; Using temporary; Using filesort
+1 | SIMPLE | p | NULL | ref | PRIMARY,fk_printing_card | fk_printing_card | 99 | pokemon_tcg.c.card_id | 1 | 100.0 | Using index
+1 | SIMPLE | ph | NULL | eq_ref | PRIMARY | PRIMARY | 7 | pokemon_tcg.p.printing_id,const | 1 | 90.0 | Using where
+
+--- EXPLAIN FORMAT=TREE ---
+-> Limit: 20 row(s)
+    -> Sort: avg_price DESC
+        -> Filter: (cards >= 10)
+            -> Stream results  (cost=10626 rows=76.4)
+                -> Group aggregate: avg(ph.market_price), count(distinct c.card_id)  (cost=10626 rows=76.4)
+                    -> Nested loop inner join  (cost=9641 rows=9849)
+                        -> Nested loop inner join  (cost=4063 rows=10943)
+                            -> Sort: c.artist  (cost=644 rows=5838)
+                                -> Filter: (c.artist is not null)  (cost=644 rows=5838)
+                                    -> Table scan on c  (cost=644 rows=5838)
+                            -> Covering index lookup on p using fk_printing_card (card_id=c.card_id)  (cost=0.442 rows=1.87)
+                        -> Filter: (ph.market_price is not null)  (cost=0.455 rows=0.9)
+                            -> Single-row index lookup on ph using PRIMARY (printing_id=p.printing_id, price_date=(@as_of))  (cost=0.455 rows=1)
+
+
+--- EXPLAIN ANALYZE ---
+-> Limit: 20 row(s)  (actual time=62.9..62.9 rows=20 loops=1)
+    -> Sort: avg_price DESC  (actual time=62.9..62.9 rows=20 loops=1)
+        -> Filter: (cards >= 10)  (actual time=6.52..62.8 rows=143 loops=1)
+            -> Stream results  (cost=10260 rows=76.4) (actual time=6.13..62.8 rows=287 loops=1)
+                -> Group aggregate: avg(ph.market_price), count(distinct c.card_id)  (cost=10260 rows=76.4) (actual time=6.12..62.7 rows=287 loops=1)
+                    -> Nested loop inner join  (cost=9275 rows=9849) (actual time=6.09..57.7 rows=8420 loops=1)
+                        -> Nested loop inner join  (cost=4063 rows=10943) (actual time=6.08..23.4 rows=8422 loops=1)
+                            -> Sort: c.artist  (cost=644 rows=5838) (actual time=6.07..6.53 rows=5090 loops=1)
+                                -> Filter: (c.artist is not null)  (cost=644 rows=5838) (actual time=0.034..2.24 rows=5090 loops=1)
+                                    -> Table scan on c  (cost=644 rows=5838) (actual time=0.0333..1.9 rows=6527 loops=1)
+                            -> Covering index lookup on p using fk_printing_card (card_id=c.card_id)  (cost=0.442 rows=1.87) (actual time=0.00268..0.00314 rows=1.65 loops=5090)
+                        -> Filter: (ph.market_price is not null)  (cost=0.418 rows=0.9) (actual time=0.00384..0.00393 rows=1 loops=8422)
+                            -> Single-row index lookup on ph using PRIMARY (printing_id=p.printing_id, price_date=(@as_of))  (cost=0.418 rows=1) (actual time=0.00372..0.00375 rows=1 loops=8422)
+

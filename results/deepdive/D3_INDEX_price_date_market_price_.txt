@@ -1,0 +1,19 @@
++ INDEX(price_date, market_price)
+median 70.7 ms min 64.1 max 75.1 sd 4.4 n=11
+
+-> Limit: 25 row(s)
+    -> Sort: most_expensive DESC
+        -> Filter: (cards >= 3)
+            -> Stream results  (cost=20838 rows=3769)
+                -> Group aggregate: max(ph.market_price), count(distinct c.card_id)  (cost=20838 rows=3769)
+                    -> Nested loop inner join  (cost=19897 rows=9410)
+                        -> Nested loop inner join  (cost=12045 rows=10455)
+                            -> Nested loop inner join  (cost=6743 rows=5614)
+                                -> Nested loop inner join  (cost=1648 rows=5614)
+                                    -> Sort: pk.dex_number, pk.`name`  (cost=107 rows=1025)
+                                        -> Table scan on pk  (cost=107 rows=1025)
+                                    -> Covering index lookup on cp using fk_cp_pokemon (dex_number=pk.dex_number)  (cost=0.957 rows=5.48)
+                                -> Single-row covering index lookup on c using PRIMARY (card_id=cp.card_id)  (cost=0.807 rows=1)
+                            -> Covering index lookup on p using fk_printing_card (card_id=cp.card_id)  (cost=0.758 rows=1.86)
+                        -> Filter: (ph.market_price is not null)  (cost=0.651 rows=0.9)
+                            -> Single-row index lookup on ph using PRIMARY (printing_id=p.printing_id, price_date=(@as_of))  (cost=0.651 rows=1)

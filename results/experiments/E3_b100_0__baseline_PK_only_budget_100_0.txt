@@ -1,0 +1,42 @@
+EXPERIMENT E3_b100_0
+DESIGN: baseline (PK only) @ budget $100.0
+indexes on price_history: ['PRIMARY(printing_id,price_date)']
+
+rows returned: 50
+median 77.8 ms  (min 77.6, max 78.0, n=5)
+handler counters: {'Created_tmp_disk_tables': 0, 'Created_tmp_tables': 0, 'Handler_read_first': 1, 'Handler_read_key': 18410, 'Handler_read_next': 0, 'Handler_read_rnd_next': 12349, 'Sort_merge_passes': 0, 'Sort_rows': 50, 'Sort_scan': 1}
+
+--- EXPLAIN (classic) ---
+id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+1 | SIMPLE | c | NULL | ALL | PRIMARY,fk_card_set | NULL | NULL | NULL | 7388 | 100.0 | Using temporary; Using filesort
+1 | SIMPLE | s | NULL | eq_ref | PRIMARY | PRIMARY | 66 | pokemon_tcg.c.set_id | 1 | 100.0 | NULL
+1 | SIMPLE | p | NULL | ref | PRIMARY,fk_printing_card | fk_printing_card | 99 | pokemon_tcg.c.card_id | 1 | 100.0 | NULL
+1 | SIMPLE | ph | NULL | eq_ref | PRIMARY | PRIMARY | 7 | pokemon_tcg.p.printing_id,const | 1 | 33.33 | Using where
+
+--- EXPLAIN FORMAT=TREE ---
+-> Limit: 50 row(s)
+    -> Sort: ph.market_price, limit input to 50 row(s) per chunk
+        -> Stream results  (cost=27953 rows=4543)
+            -> Nested loop inner join  (cost=27953 rows=4543)
+                -> Nested loop inner join  (cost=20991 rows=13630)
+                    -> Nested loop inner join  (cost=7832 rows=7388)
+                        -> Table scan on s  (cost=5.2 rows=42)
+                        -> Index lookup on c using fk_card_set (set_id=s.set_id)  (cost=169 rows=176)
+                    -> Index lookup on p using fk_printing_card (card_id=c.card_id)  (cost=1.6 rows=1.84)
+                -> Filter: (ph.market_price <= 100.00)  (cost=0.411 rows=0.333)
+                    -> Single-row index lookup on ph using PRIMARY (printing_id=p.printing_id, price_date=(@as_of))  (cost=0.411 rows=1)
+
+
+--- EXPLAIN ANALYZE ---
+-> Limit: 50 row(s)  (actual time=96.8..96.8 rows=50 loops=1)
+    -> Sort: ph.market_price, limit input to 50 row(s) per chunk  (actual time=96.8..96.8 rows=50 loops=1)
+        -> Stream results  (cost=29422 rows=4543) (actual time=0.2..94.3 rows=10901 loops=1)
+            -> Nested loop inner join  (cost=29422 rows=4543) (actual time=0.198..90.6 rows=10901 loops=1)
+                -> Nested loop inner join  (cost=22264 rows=13630) (actual time=0.174..46.7 rows=10982 loops=1)
+                    -> Nested loop inner join  (cost=8057 rows=7388) (actual time=0.127..16.4 rows=6527 loops=1)
+                        -> Table scan on s  (cost=5.2 rows=42) (actual time=0.0512..0.0735 rows=42 loops=1)
+                        -> Index lookup on c using fk_card_set (set_id=s.set_id)  (cost=175 rows=176) (actual time=0.0466..0.379 rows=155 loops=42)
+                    -> Index lookup on p using fk_printing_card (card_id=c.card_id)  (cost=1.74 rows=1.84) (actual time=0.00395..0.00445 rows=1.68 loops=6527)
+                -> Filter: (ph.market_price <= 100.00)  (cost=0.425 rows=0.333) (actual time=0.00377..0.00386 rows=0.993 loops=10982)
+                    -> Single-row index lookup on ph using PRIMARY (printing_id=p.printing_id, price_date=(@as_of))  (cost=0.425 rows=1) (actual time=0.0036..0.00363 rows=1 loops=10982)
+

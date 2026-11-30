@@ -1,0 +1,47 @@
+========================================================================
+STEP 05 MATCH REPORT
+========================================================================
+inputs: 42 catalogue sets, 6,527 cards, 78 TCGplayer groups, 10,935 TCGplayer card products
+
+[overrides] loaded 4 manual set->group mappings
+[sets] matched 42/42 sets to a TCGplayer group
+[sets]    35 by set code stripped
+[sets]     4 by manual override
+[sets]     3 by exact name
+[sets] no TCGplayer group is claimed by more than one set
+
+[products] 7,755 products sit in an in-scope set
+[products] matched to a card: 7,348 (94.8% of in-scope)
+[products]   of those, 12 needed the card NAME to disambiguate a reused printed number
+[products] excluded by design: 317 Code Card products (online redemption codes, not collectible cards)
+[products] unmatched: 81 in scope with no catalogue card, 9 with no usable printed number
+[coverage] 6,516 of 6,527 catalogue cards (99.8%) have at least one TCGplayer product and can therefore carry a price
+[products] 3,180 products ignored (group outside the project scope)
+[products] examples with no catalogue card (number normalised in brackets):
+    product 562088   Pikachu - 190                                  set=svp        [190]
+    product 595036   Sprigatito - 191 (Pokemon Horizons Stamped)    set=svp        [191]
+    product 595038   Fuecoco - 192                                  set=svp        [192]
+    product 595473   Bloodmoon Ursaluna ex - 177                    set=svp        [177]
+    product 596439   Teal Mask Ogerpon ex - 166                     set=svp        [166]
+    product 610757   Eevee - 173 (Pokemon Center Exclusive)         set=svp        [173]
+    product 610758   Eevee - 173                                    set=svp        [173]
+    product 611826   Flareon - 167 (Cosmos Holo)                    set=svp        [167]
+    product 611827   Vaporeon - 168 (Cosmos Holo)                   set=svp        [168]
+    product 611829   Leafeon - 170 (Cosmos Holo)                    set=svp        [170]
+    product 611830   Glaceon - 171 (Cosmos Holo)                    set=svp        [171]
+    product 611831   Sylveon - 172 (Cosmos Holo)                    set=svp        [172]
+    product 619580   Kyogre ex - 178                                set=svp        [178]
+    product 619584   Xerneas ex - 179                               set=svp        [179]
+    product 619587   Dialga ex - 180                                set=svp        [180]
+
+[prices] scanning 180 daily files ...
+[prices] 8,141,127 raw price rows across all Pokemon sets
+[prices] 12,348 distinct (product, printing) pairs inside the project scope
+[printings] 10,982 resolve to a catalogue card (88.9%); the rest are loaded with card_id NULL so coverage stays measurable
+
+[fact] price_history.csv: 2,145,792 rows over 180 distinct dates
+[fact] date range 2026-06-02 .. 2026-11-28
+[fact] rows/day: min 11,555 max 12,313 avg 11,921
+[fact] file size 89.2 MB
+
+[next] python3 src/06_load_mysql.py

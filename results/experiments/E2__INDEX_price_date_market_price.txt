@@ -1,0 +1,51 @@
+EXPERIMENT E2
+DESIGN: + INDEX(price_date, market_price)
+indexes on price_history: ['idx_ph_date_market(price_date,market_price)', 'PRIMARY(printing_id,price_date)']
+
+rows returned: 25
+median 23.3 ms  (min 22.9, max 24.0, n=5)
+handler counters: {'Created_tmp_disk_tables': 0, 'Created_tmp_tables': 0, 'Handler_read_first': 0, 'Handler_read_key': 10642, 'Handler_read_next': 3391, 'Handler_read_rnd_next': 0, 'Sort_merge_passes': 0, 'Sort_rows': 25, 'Sort_scan': 1}
+
+--- EXPLAIN (classic) ---
+id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+1 | SIMPLE | a | NULL | range | PRIMARY,idx_ph_date_market | idx_ph_date_market | 9 | NULL | 3391 | 100.0 | Using where; Using index; Using temporary; Using filesort
+1 | SIMPLE | p | NULL | eq_ref | PRIMARY,fk_printing_card | PRIMARY | 4 | pokemon_tcg.a.printing_id | 1 | 100.0 | Using where
+1 | SIMPLE | c | NULL | eq_ref | PRIMARY,fk_card_set | PRIMARY | 98 | pokemon_tcg.p.card_id | 1 | 100.0 | NULL
+1 | SIMPLE | s | NULL | eq_ref | PRIMARY | PRIMARY | 66 | pokemon_tcg.c.set_id | 1 | 100.0 | NULL
+1 | SIMPLE | b | NULL | eq_ref | PRIMARY,idx_ph_date_market | PRIMARY | 7 | pokemon_tcg.a.printing_id,const | 1 | 90.0 | Using where
+
+--- EXPLAIN FORMAT=TREE ---
+-> Limit: 25 row(s)
+    -> Sort: pct_change DESC, limit input to 25 row(s) per chunk
+        -> Stream results  (cost=8572 rows=3052)
+            -> Nested loop inner join  (cost=8572 rows=3052)
+                -> Nested loop inner join  (cost=7504 rows=3052)
+                    -> Nested loop inner join  (cost=4949 rows=3391)
+                        -> Nested loop inner join  (cost=2525 rows=3391)
+                            -> Filter: ((a.price_date = <cache>((@d_then))) and (a.market_price >= 1.00))  (cost=686 rows=3391)
+                                -> Covering index range scan on a using idx_ph_date_market over (price_date = '2026-10-29' AND 1.00 <= market_price)  (cost=686 rows=3391)
+                            -> Filter: (p.card_id is not null)  (cost=0.442 rows=1)
+                                -> Single-row index lookup on p using PRIMARY (printing_id=a.printing_id)  (cost=0.442 rows=1)
+                        -> Single-row index lookup on c using PRIMARY (card_id=p.card_id)  (cost=0.615 rows=1)
+                    -> Filter: (b.market_price is not null)  (cost=0.654 rows=0.9)
+                        -> Single-row index lookup on b using PRIMARY (printing_id=a.printing_id, price_date=(@as_of))  (cost=0.654 rows=1)
+                -> Single-row index lookup on s using PRIMARY (set_id=c.set_id)  (cost=0.25 rows=1)
+
+
+--- EXPLAIN ANALYZE ---
+-> Limit: 25 row(s)  (actual time=32..32 rows=25 loops=1)
+    -> Sort: pct_change DESC, limit input to 25 row(s) per chunk  (actual time=32..32 rows=25 loops=1)
+        -> Stream results  (cost=8572 rows=3052) (actual time=0.0818..31.4 rows=2465 loops=1)
+            -> Nested loop inner join  (cost=8572 rows=3052) (actual time=0.0774..29.5 rows=2465 loops=1)
+                -> Nested loop inner join  (cost=7504 rows=3052) (actual time=0.0736..25.8 rows=2465 loops=1)
+                    -> Nested loop inner join  (cost=4949 rows=3391) (actual time=0.067..14 rows=2465 loops=1)
+                        -> Nested loop inner join  (cost=2525 rows=3391) (actual time=0.0547..6.58 rows=2465 loops=1)
+                            -> Filter: ((a.price_date = <cache>((@d_then))) and (a.market_price >= 1.00))  (cost=686 rows=3391) (actual time=0.0494..1.25 rows=3391 loops=1)
+                                -> Covering index range scan on a using idx_ph_date_market over (price_date = '2026-10-29' AND 1.00 <= market_price)  (cost=686 rows=3391) (actual time=0.0479..0.753 rows=3391 loops=1)
+                            -> Filter: (p.card_id is not null)  (cost=0.442 rows=1) (actual time=0.00138..0.00144 rows=0.727 loops=3391)
+                                -> Single-row index lookup on p using PRIMARY (printing_id=a.printing_id)  (cost=0.442 rows=1) (actual time=0.00124..0.00127 rows=1 loops=3391)
+                        -> Single-row index lookup on c using PRIMARY (card_id=p.card_id)  (cost=0.615 rows=1) (actual time=0.00284..0.00287 rows=1 loops=2465)
+                    -> Filter: (b.market_price is not null)  (cost=0.654 rows=0.9) (actual time=0.00454..0.00463 rows=1 loops=2465)
+                        -> Single-row index lookup on b using PRIMARY (printing_id=a.printing_id, price_date=(@as_of))  (cost=0.654 rows=1) (actual time=0.00442..0.00445 rows=1 loops=2465)
+                -> Single-row index lookup on s using PRIMARY (set_id=c.set_id)  (cost=0.25 rows=1) (actual time=0.00132..0.00135 rows=1 loops=2465)
+

@@ -1,0 +1,8 @@
+{
+  "_comment": "Manual set_id -> TCGplayer group_id mappings for sets whose names genuinely differ between the two sources. Verified by release date and card count. The accented 'Pokemon GO' case is NOT here: it is handled correctly by accent folding in src/05_match_and_build.py.",
+
+  "mcd22":  3150,
+  "svp":   22872,
+  "sv1":   22873,
+  "sv3pt5": 23237
+}

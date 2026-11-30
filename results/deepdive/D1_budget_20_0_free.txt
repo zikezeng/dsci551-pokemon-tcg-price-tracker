@@ -1,0 +1,15 @@
+budget 20.0
+free plan, median 98.0 ms
+handlers {'Created_tmp_disk_tables': 0, 'Created_tmp_tables': 0, 'Handler_read_key': 17552, 'Handler_read_next': 17509, 'Handler_read_rnd_next': 43, 'Sort_merge_passes': 0, 'Sort_rows': 50, 'Sort_scan': 1}
+
+-> Limit: 50 row(s)
+    -> Sort: ph.market_price, limit input to 50 row(s) per chunk
+        -> Stream results  (cost=12697 rows=3598)
+            -> Nested loop inner join  (cost=12697 rows=3598)
+                -> Nested loop inner join  (cost=7230 rows=10795)
+                    -> Nested loop inner join  (cost=2621 rows=5797)
+                        -> Table scan on s  (cost=4.45 rows=42)
+                        -> Index lookup on c using fk_card_set (set_id=s.set_id)  (cost=48.8 rows=138)
+                    -> Index lookup on p using fk_printing_card (card_id=c.card_id)  (cost=0.609 rows=1.86)
+                -> Filter: (ph.market_price <= 20.00)  (cost=0.406 rows=0.333)
+                    -> Single-row index lookup on ph using PRIMARY (printing_id=p.printing_id, price_date=(@as_of))  (cost=0.406 rows=1)

@@ -1,0 +1,5 @@
+py7zr>=0.21          # extract the TCGCSV daily price archives (PPMd-compressed 7z)
+PyMySQL>=1.1         # MySQL driver
+cryptography>=41     # required by PyMySQL for MySQL 8's caching_sha2_password auth
+pandas>=2.0          # the Streamlit interface
+streamlit>=1.30      # the interface
