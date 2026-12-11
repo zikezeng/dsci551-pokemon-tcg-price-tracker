@@ -6,14 +6,9 @@ Pokemon TCG Price Tracker. Every number on every screen comes from a SQL
 query against MySQL at request time; nothing is hard-coded or cached from a
 file.
 
-Five screens, covering Q1-Q5. Q6 (grading premium) has no screen: `graded_sale`
-is modelled in the schema and its query is written in
-sql/queries/Q6_grading_premium.sql, but the table is unpopulated because the
-only free source of graded prices allows 100 credits/day over a 3-day window.
-A screen that could only ever render an empty table would misrepresent the
-project, so it is declared as a limitation in the report instead. Each screen can show the exact SQL it ran and run EXPLAIN / EXPLAIN
-ANALYZE on it, which is how the query-processing part of the project is
-demonstrated live.
+Five screens, one per query in the workload (Q1-Q5). Each screen can show the
+exact SQL it ran and run EXPLAIN / EXPLAIN ANALYZE on it, which is how the
+query-processing part of the project is demonstrated live.
 
 Run:  streamlit run app/streamlit_app.py
 """

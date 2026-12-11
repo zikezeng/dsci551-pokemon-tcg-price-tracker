@@ -25,7 +25,6 @@ MySQL actually executes them.
 | **TCGCSV** price archive (`tcgcsv.com/archive/tcgplayer/`) | daily TCGplayer prices per product and printing: low / mid / high / market / direct-low | free, no key; immutable daily `.7z` archives from 2024-02-08 | ~44,600 Pokémon rows/day × 180 days ≈ **8.0M rows downloaded** |
 | **Pokémon TCG API data** (`github.com/PokemonTCG/pokemon-tcg-data`, MIT) | sets, cards, rarity, printed number, artist, national Pokédex numbers | free, no key, one clone | 42 sets, **6,527 cards** |
 | **PokéAPI** (`pokeapi.co`) | species name, types, generation | free, no key, cached locally per its fair-use policy | ~1,025 species |
-| **PokemonPriceTracker** (`pokemonpricetracker.com/api/v2`) | graded (PSA/CGC/BGS/SGC) sale prices from eBay | free tier: 100 credits/day, 3 days history | top-value cards only — see limitation below |
 
 After the project's scope filter (English sets released 2021-10-01 onward) the
 8.0M downloaded price rows reduce to roughly **2M rows** in `price_history`.
@@ -45,10 +44,8 @@ Two consequences follow, both visible in the schema:
 * The TCGplayer daily feed carries **no per-condition price** and **no sales
   volume**, so `price_history` drops `card_condition` and `volume`, and its
   key becomes `(printing_id, price_date)`.
-* PokemonPriceTracker is still used, within its free limits, for the
-  **graded** prices that TCGplayer does not publish. `graded_sale` therefore
-  covers only the highest-value cards, and every result in Q6 is conditional
-  on that subset.
+* TCGplayer publishes no **graded** sale prices, and no free alternative
+  proved usable, so `graded_sale` exists in the schema but is never loaded.
 
 ## 3. Reproducing the database
 
@@ -64,11 +61,6 @@ python3 src/03_fetch_pokeapi.py             # species attributes
 python3 src/04_build_catalog.py             # sets / cards / card-species links
 python3 src/05_match_and_build.py           # match the two sides, build load files
 python3 src/06_load_mysql.py                # create schema + bulk load
-
-export PPT_API_KEY=...                      # optional, for Q6
-python3 src/08_fetch_graded.py --probe
-python3 src/08_fetch_graded.py --limit 40
-python3 src/09_load_graded.py
 ```
 
 Every step is idempotent: `01` skips days already on disk, `06` rebuilds the
@@ -93,7 +85,7 @@ design at a time, so each experiment has an honest "before" measurement.
 
 ## 5. Query workload
 
-Six application questions, in `sql/queries/`. Each file states the real-world
+Five application questions, in `sql/queries/`. Each file states the real-world
 question before any SQL.
 
 | | Question | Exercises |
@@ -103,7 +95,6 @@ question before any SQL.
 | Q3 | Which Pokémon carry the most valuable cards? | 5-table join across both sources, join order |
 | Q4 | Which illustrators' cards are worth most? | GROUP BY + ORDER BY an aggregate — unavoidable sort |
 | Q5 | What can I afford within a budget? | range predicate, selectivity crossover |
-| Q6 | Is grading a card worth it? | join across two independent fact tables — designed, not populated (see Limitations) |
 
 ## 6. Physical-design experiments
 
@@ -137,14 +128,12 @@ panel that shows the exact statement it ran and runs `EXPLAIN` or
 
 ## 8. Limitations
 
-* `graded_sale` is **designed but not populated**, so Q6 has no result and no
-  interface screen. TCGplayer, the source of every other price here, publishes
-  no graded prices; the only free alternative (PokemonPriceTracker) allows 100
-  credits/day over a 3-day window, which covers a few dozen cards. A premium
-  computed from that would describe an arbitrary handful of cards rather than
-  grading economics, so it is declared rather than reported. The schema and
-  `sql/queries/Q6_grading_premium.sql` document how the question would be
-  answered.
+* `graded_sale` is **created by the schema but never loaded**. TCGplayer, the
+  source of every other price here, publishes no graded sale prices, and the
+  only free alternative allows 100 credits/day over a 3-day window, which
+  covers a few dozen cards — too few to say anything about grading economics.
+  The table is therefore declared as a limitation rather than reported on, and
+  no query in the workload uses it.
 * No per-condition prices or sales volume — the upstream daily feed has neither.
 * Prices are USD TCGplayer only; Cardmarket (EUR) is not included.
 * Timings are warm-cache (see §6).
@@ -160,6 +149,5 @@ app/        Streamlit interface
 data/raw/        downloaded source data (gitignored)
 data/processed/  CSVs ready to load (gitignored)
 results/         match report, experiment output, raw query plans
-report/          final report
 config/          db.example.ini, set_group_overrides.json
 ```
